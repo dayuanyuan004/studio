@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+    <title>Galbot Studio</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+      /* Custom scrollbar for timeline */
+      .scrollbar-hide::-webkit-scrollbar {
+          display: none;
+      }
+      .scrollbar-hide {
+          -ms-overflow-style: none;
+          scrollbar-width: none;
+      }
+      
+      /* Global Dark Scrollbar styling */
+      ::-webkit-scrollbar {
+        width: 4px;
+        height: 4px;
+      }
+      ::-webkit-scrollbar-track {
+        background: transparent; 
+      }
+      ::-webkit-scrollbar-thumb {
+        background: rgba(255, 255, 255, 0.1); 
+        border-radius: 10px;
+      }
+
+      body {
+        background-color: #050505; /* Desktop background darker than app */
+        font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", Helvetica, Arial, sans-serif;
+        color: white;
+        overscroll-behavior-y: none; /* Prevent bounce on desktop */
+        margin: 0;
+        min-height: 100vh;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        overflow: hidden; /* Hide desktop scrollbar */
+      }
+      
+      #root {
+        width: 100%;
+        height: 100%;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+      }
+
+      /* REFINED PAGE TRANSITION */
+      @keyframes page-enter-smooth {
+        0% { opacity: 0; transform: scale(0.96); }
+        100% { opacity: 1; transform: scale(1); }
+      }
+
+      .animate-page-enter {
+        animation: page-enter-smooth 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+        will-change: transform, opacity;
+      }
+
+      /* DEVICE CAROUSEL ANIMATIONS - Stronger Pan Effect */
+      .anim-slide-next {
+        animation: slide-next 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+      }
+      .anim-slide-prev {
+        animation: slide-prev 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+      }
+
+      @keyframes slide-next {
+        0% { opacity: 0; transform: translateX(100px); } /* Enter from Right */
+        100% { opacity: 1; transform: translateX(0); }
+      }
+      @keyframes slide-prev {
+        0% { opacity: 0; transform: translateX(-100px); } /* Enter from Left */
+        100% { opacity: 1; transform: translateX(0); }
+      }
+
+      /* Robot Construction */
+      .robot-wrapper {
+        position: relative;
+        width: 140px;
+        height: 240px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        transform-origin: bottom center;
+        will-change: transform, filter;
+        transition: filter 0.5s ease, opacity 0.5s ease;
+      }
+
+      /* --- OFFLINE STATE --- */
+      .robot-wrapper.is-offline {
+        filter: grayscale(100%) brightness(0.7);
+        opacity: 0.8;
+      }
+      /* Disable internal animations when offline, but keep the structure */
+      .robot-wrapper.is-offline * {
+        animation: none !important;
+        box-shadow: none !important;
+      }
+      .robot-wrapper.is-offline .robot-eye {
+        background: #555 !important;
+        box-shadow: none !important;
+        height: 2px; /* Eyes closed/dim */
+      }
+      .robot-wrapper.is-offline .robot-core {
+        background: #333 !important;
+        box-shadow: none !important;
+      }
+      .robot-wrapper.is-offline .robot-antenna::after {
+        background: #555 !important;
+        box-shadow: none !important;
+      }
+
+      .robot-head {
+        width: 70px;
+        height: 55px;
+        background: linear-gradient(135deg, #f8fafc, #cbd5e1);
+        border-radius: 16px;
+        position: relative;
+        z-index: 10;
+        display: flex;
+        justify-content: space-around;
+        align-items: center;
+        padding: 0 14px;
+        box-shadow: 0 4px 6px rgba(0,0,0,0.2);
+        border: 1px solid rgba(255,255,255,0.5);
+      }
+      
+      /* TELETUBBIES ANTENNA */
+      .robot-antenna {
+        position: absolute;
+        bottom: 100%; /* Sit on top of head */
+        left: 50%;
+        width: 4px;
+        height: 20px;
+        background: #94a3b8;
+        transform-origin: bottom center;
+        margin-left: -2px;
+      }
+      .robot-antenna::after {
+        content: '';
+        position: absolute;
+        top: -8px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 12px;
+        height: 12px;
+        background: #22c55e; /* Default Green */
+        border-radius: 50%;
+        box-shadow: 0 0 8px #22c55e;
+        border: 1px solid rgba(255,255,255,0.8);
+      }
+
+      .robot-ear { position: absolute; width: 8px; height: 24px; background: #94a3b8; top: 15px; border-radius: 4px; }
+      .robot-ear.left { left: -6px; }
+      .robot-ear.right { right: -6px; }
+      .robot-eye { width: 12px; height: 4px; background: #3b82f6; border-radius: 2px; box-shadow: 0 0 8px #3b82f6; animation: blink 4s infinite; }
+      .robot-neck { width: 26px; height: 12px; background: #64748b; border-radius: 4px; margin-top: -2px; position: relative; z-index: 4; }
+      .robot-torso {
+        width: 90px;
+        height: 100px;
+        background: linear-gradient(135deg, #f1f5f9, #e2e8f0);
+        border-radius: 18px 18px 26px 26px;
+        position: relative;
+        z-index: 5;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        border: 1px solid rgba(255,255,255,0.4);
+        will-change: transform;
+      }
+      .robot-chest-plate { width: 50px; height: 60px; background: rgba(255,255,255,0.5); border-radius: 10px; display: flex; align-items: center; justify-content: center; border: 1px solid rgba(255,255,255,0.6); }
+      .robot-core { width: 22px; height: 22px; background: #3b82f6; border-radius: 50%; box-shadow: 0 0 10px rgba(59, 130, 246, 0.5); transition: all 0.3s; }
+
+      .robot-arm { position: absolute; top: 10px; width: 20px; height: 85px; background: linear-gradient(to bottom, #cbd5e1, #94a3b8); border-radius: 10px; transform-origin: 50% 10px; will-change: transform; }
+      .robot-arm.left { left: -22px; }
+      .robot-arm.right { right: -22px; }
+      .robot-hand { position: absolute; bottom: -5px; left: -1px; width: 22px; height: 22px; background: #64748b; border-radius: 50%; }
+
+      .robot-leg { position: absolute; bottom: -75px; width: 24px; height: 80px; background: linear-gradient(to bottom, #cbd5e1, #94a3b8); border-radius: 8px; transform-origin: top center; will-change: transform; }
+      .robot-leg.left { left: 16px; }
+      .robot-leg.right { right: 16px; }
+      .robot-foot { position: absolute; bottom: 0; left: -4px; width: 32px; height: 14px; background: #475569; border-radius: 8px 8px 4px 4px; }
+
+      /* --- Animations --- */
+      @keyframes blink { 0%, 90%, 100% { transform: scaleY(1); } 95% { transform: scaleY(0.1); } }
+      @keyframes idle-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(8px); } }
+      @keyframes core-pulse-green { 0%, 100% { box-shadow: 0 0 10px #22c55e; opacity: 0.8; } 50% { box-shadow: 0 0 25px #22c55e; opacity: 1; } }
+      @keyframes antenna-wiggle { 0%, 100% { transform: translateX(-50%) rotate(-5deg); } 50% { transform: translateX(-50%) rotate(5deg); } }
+      
+      /* --- STYLE A: Energetic Wave (Vertical Jump) --- */
+      @keyframes wave-jump { 
+          0%, 100% { transform: translateY(0); } 
+          50% { transform: translateY(-20px); } /* High Jump */
+      }
+      @keyframes wave-arms-l { 0%, 100% { transform: rotate(130deg); } 50% { transform: rotate(170deg); } } 
+      @keyframes wave-arms-r { 0%, 100% { transform: rotate(-130deg); } 50% { transform: rotate(-170deg); } }
+      
+      .is-dancing-wave .robot-wrapper { animation: wave-jump 0.5s ease-in-out infinite; }
+      .is-dancing-wave .robot-arm.left { animation: wave-arms-l 0.5s ease-in-out infinite; }
+      .is-dancing-wave .robot-arm.right { animation: wave-arms-r 0.5s ease-in-out infinite; }
+      .is-dancing-wave .robot-antenna { animation: antenna-wiggle 0.2s ease-in-out infinite; }
+      .is-dancing-wave .robot-antenna::after { background: #22c55e; box-shadow: 0 0 15px #22c55e; }
+
+      /* --- STYLE B: Rhythmic Groove (Horizontal Sway) --- */
+      @keyframes groove-sway { 
+          0%, 100% { transform: translateX(-20px) rotate(-8deg); } 
+          50% { transform: translateX(20px) rotate(8deg); } 
+      }
+      @keyframes groove-head-bob { 0%, 100% { transform: rotate(5deg); } 50% { transform: rotate(-5deg); } }
+      @keyframes groove-arms-l { 0%, 100% { transform: rotate(20deg); } 50% { transform: rotate(-10deg); } }
+      @keyframes groove-arms-r { 0%, 100% { transform: rotate(-20deg); } 50% { transform: rotate(10deg); } }
+
+      .is-dancing-groove .robot-wrapper { animation: groove-sway 1.4s ease-in-out infinite; }
+      .is-dancing-groove .robot-head { animation: groove-head-bob 0.7s ease-in-out infinite; }
+      .is-dancing-groove .robot-arm.left { animation: groove-arms-l 1.4s ease-in-out infinite; }
+      .is-dancing-groove .robot-arm.right { animation: groove-arms-r 1.4s ease-in-out infinite; }
+      .is-dancing-groove .robot-antenna::after { background: #22c55e; box-shadow: 0 0 15px #22c55e; }
+
+      /* --- ROLE: CUTE (Loli) --- */
+      @keyframes cute-bounce { 0%, 100% { transform: translateY(0) scale(0.9); } 50% { transform: translateY(-8px) scale(0.9); } }
+      .is-dancing-cute .robot-wrapper { animation: cute-bounce 0.4s ease-in-out infinite; }
+      .is-dancing-cute .robot-arm.left { transform: rotate(160deg); } /* Hands up by face */
+      .is-dancing-cute .robot-arm.right { transform: rotate(-160deg); }
+      .is-dancing-cute .robot-antenna::after { background: #f472b6; box-shadow: 0 0 15px #f472b6; } /* Pink */
+      .is-dancing-cute .robot-core { background: #f472b6 !important; box-shadow: 0 0 15px #f472b6; }
+
+      /* --- ROLE: WILD (Primitive) --- */
+      @keyframes wild-shake { 0% { transform: rotate(-5deg); } 25% { transform: rotate(5deg) translateY(-5px); } 50% { transform: rotate(-5deg); } 75% { transform: rotate(5deg) translateY(-5px); } 100% { transform: rotate(-5deg); } }
+      .is-dancing-wild .robot-wrapper { animation: wild-shake 0.3s linear infinite; }
+      .is-dancing-wild .robot-arm.left { animation: wave-arms-l 0.3s linear infinite; }
+      .is-dancing-wild .robot-arm.right { animation: wave-arms-r 0.3s linear infinite; }
+      .is-dancing-wild .robot-antenna::after { background: #ef4444; box-shadow: 0 0 15px #ef4444; } /* Red */
+      .is-dancing-wild .robot-core { background: #ef4444 !important; box-shadow: 0 0 20px #ef4444; }
+
+      /* --- ROLE: ELEGANT (Big Sister) --- */
+      @keyframes elegant-sway { 0%, 100% { transform: translateX(-5px) rotate(-2deg); } 50% { transform: translateX(5px) rotate(2deg); } }
+      .is-dancing-elegant .robot-wrapper { animation: elegant-sway 2.5s ease-in-out infinite; }
+      .is-dancing-elegant .robot-arm.left { transform: rotate(40deg); transition: transform 1s; }
+      .is-dancing-elegant .robot-arm.right { transform: rotate(-40deg); transition: transform 1s; }
+      .is-dancing-elegant .robot-antenna::after { background: #8b5cf6; box-shadow: 0 0 15px #8b5cf6; } /* Purple */
+      .is-dancing-elegant .robot-core { background: #8b5cf6 !important; box-shadow: 0 0 15px #8b5cf6; }
+
+      /* --- ROLE: WEIRD (Uncle) --- */
+      @keyframes weird-twitch { 
+          0% { transform: skewX(0deg); } 
+          90% { transform: skewX(0deg); } 
+          92% { transform: skewX(10deg); } 
+          94% { transform: skewX(-10deg); } 
+          96% { transform: skewX(5deg); } 
+          100% { transform: skewX(0deg); } 
+      }
+      .is-dancing-weird .robot-wrapper { animation: weird-twitch 2s infinite; }
+      .is-dancing-weird .robot-head { transform: translateY(5px); }
+      .is-dancing-weird .robot-arm.left { transform: rotate(10deg); }
+      .is-dancing-weird .robot-arm.right { transform: rotate(-80deg); }
+      .is-dancing-weird .robot-antenna::after { background: #eab308; box-shadow: 0 0 15px #eab308; } /* Yellow */
+
+      /* Common Active State */
+      .is-idle .robot-wrapper { animation: idle-bob 4s ease-in-out infinite; }
+      .is-active .robot-core { background: #22c55e; box-shadow: 0 0 20px #22c55e; animation: core-pulse-green 0.6s ease-in-out infinite; }
+    </style>
+  <script type="importmap">
+{
+  "imports": {
+    "react": "https://esm.sh/react@^19.2.3",
+    "react/": "https://esm.sh/react@^19.2.3/",
+    "lucide-react": "https://esm.sh/lucide-react@^0.562.0",
+    "react-dom/": "https://esm.sh/react-dom@^19.2.3/",
+    "vite": "https://esm.sh/vite@^7.3.0",
+    "@vitejs/plugin-react": "https://esm.sh/@vitejs/plugin-react@^5.1.2"
+  }
+}
+</script>
+<link rel="stylesheet" href="/index.css">
+</head>
+  <body>
+    <div id="root"></div>
+  <script type="module" src="/index.tsx"></script>
+</body>
+</html>
